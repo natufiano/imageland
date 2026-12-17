@@ -7,16 +7,19 @@ const PAGE = { width: 420, height: 297, margin: 25 };
 const PEN = 0.35; // stroke width in mm, a typical fineliner
 
 // ── Input: count the placeholder images (later: entries in features.json) ──
-const placeholders = import.meta.glob('./placeholders/*.{jpg,jpeg,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const placeholders = import.meta.glob(
+  '../public/placeholders/*.{jpg,jpeg,png}',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 const imageCount = Object.keys(placeholders).length;
 
 // ── DOM ──
 const nInput = document.querySelector('#n');
-const nOut = document.querySelector('#n-out');
+const nOut = document.getElementById('n-out');
 const seedInput = document.querySelector('#seed');
 const info = document.querySelector('#info');
 
@@ -56,7 +59,7 @@ function fitToPage(points) {
 
 // ── Generate → fit → draw ──
 function render() {
-  const n = +nInput.value;
+  const n = imageCount;
   const seed = +seedInput.value;
   nOut.textContent = n;
 
@@ -91,15 +94,10 @@ function downloadSVG() {
 }
 
 // ── Wiring ──
-nInput.value = Math.max(1, imageCount);
-nInput.addEventListener('input', render);
+nOut.innerHTML = imageCount;
 seedInput.addEventListener('input', render);
 document.querySelector('#reseed').onclick = () => {
   seedInput.value = Math.floor(Math.random() * 1e6); // the only Math.random: choosing a seed
-  render();
-};
-document.querySelector('#reset').onclick = () => {
-  nInput.value = Math.max(1, imageCount);
   render();
 };
 document.querySelector('#download').onclick = downloadSVG;
