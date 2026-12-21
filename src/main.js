@@ -33,6 +33,8 @@ new p5((s) => {
       }
     }
 
+    settlements = orderByNearest(settlements);
+
     //voronoi: each settlement gets the part of the island closer to it
     //than to any other settlement
     for (const sets of settlements) {
@@ -48,15 +50,17 @@ new p5((s) => {
       s.stroke('#4a3b2a');
       s.strokeWeight(1);
       for (const sets of settlements) {
-        s.fill(sets.colour, 30, 92);
+        //s.fill(sets.colour, 30, 92); //COLORING THE VORONOI CELLS!!!
+        /*
         s.beginShape();
         for (const p of sets.territory) s.vertex(p.x, p.y);
         s.endShape(s.CLOSE);
+        */
       }
       s.colorMode(s.RGB, 255);
 
       //coastline drawn on top so borders don't cover it
-      s.noFill();
+      s.fill('#FFFFFF'); //COLOUR OF THE ISLAND
       s.stroke('#4a3b2a');
       s.strokeWeight(3);
       s.beginShape();
@@ -70,6 +74,13 @@ new p5((s) => {
       s.noStroke();
       for (const sets of settlements) {
         s.ellipse(sets.x, sets.y, 8, 8);
+      }
+
+      for (let i = 1; i < settlements.length; i++) {
+        const a = settlements[i - 1];
+        const b = settlements[i];
+        s.stroke(0);
+        s.line(a.x, a.y, b.x, b.y);
       }
     });
   }
@@ -144,7 +155,10 @@ new p5((s) => {
 
   //scale and move the points so the shape fills the canvas (minus a margin)
   function fitToCanvas(pts, margin) {
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
     for (const p of pts) {
       minX = Math.min(minX, p.x);
       minY = Math.min(minY, p.y);
@@ -153,7 +167,7 @@ new p5((s) => {
     }
     const scale = Math.min(
       (s.width - margin * 2) / (maxX - minX),
-      (s.height - margin * 2) / (maxY - minY)
+      (s.height - margin * 2) / (maxY - minY),
     );
     //centre the bounding box
     const offX = (s.width - (maxX - minX) * scale) / 2 - minX * scale;
@@ -218,5 +232,27 @@ new p5((s) => {
       }
     }
     return inside;
+  }
+
+  //reorder so each settlement is followed by the closest unused one
+  function orderByNearest(pts) {
+    if (pts.length === 0) return pts;
+    const remaining = pts.slice(1);
+    const ordered = [pts[0]];
+    while (remaining.length > 0) {
+      const last = ordered[ordered.length - 1];
+      let best = 0;
+      let bestD = Infinity;
+      for (let k = 0; k < remaining.length; k++) {
+        const d =
+          (remaining[k].x - last.x) ** 2 + (remaining[k].y - last.y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      }
+      ordered.push(remaining.splice(best, 1)[0]);
+    }
+    return ordered;
   }
 });
