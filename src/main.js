@@ -79,6 +79,7 @@ new p5((s) => {
       for (let i = 1; i < settlements.length; i++) {
         const a = settlements[i - 1];
         const b = settlements[i];
+        if (crossesEdge(a, b, island)) continue; //goes over the sea: skip it
         s.stroke(0);
         s.line(a.x, a.y, b.x, b.y);
       }
@@ -254,5 +255,24 @@ new p5((s) => {
       ordered.push(remaining.splice(best, 1)[0]);
     }
     return ordered;
+  }
+
+  //true if the segment a-b crosses any edge of the polygon
+  function crossesEdge(a, b, poly) {
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      if (segmentsIntersect(a, b, poly[j], poly[i])) return true;
+    }
+    return false;
+  }
+
+  //do segments p1-p2 and p3-p4 cross each other?
+  function segmentsIntersect(p1, p2, p3, p4) {
+    const cross = (o, p, q) =>
+      (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    const d1 = cross(p3, p4, p1);
+    const d2 = cross(p3, p4, p2);
+    const d3 = cross(p1, p2, p3);
+    const d4 = cross(p1, p2, p4);
+    return d1 > 0 !== d2 > 0 && d3 > 0 !== d4 > 0;
   }
 });
