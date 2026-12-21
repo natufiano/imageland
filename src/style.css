@@ -1,5 +1,5 @@
 :root {
-  --font-title: 'Kings', cursive;
+  --font-title: 'Modern Antiqua', cursive;
   --font-body: 'Alegreya', serif;
 }
 
@@ -18,9 +18,14 @@ body {
 }
 
 aside {
-  background-color: cyan;
   width: 25rem;
   height: 100%;
+  border-right: 2px dashed black;
+  padding: 1rem 0.5rem;
+}
+
+label {
+  font-family: var(--font-body);
 }
 
 main {
