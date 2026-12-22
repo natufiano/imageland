@@ -1,5 +1,6 @@
 import p5 from 'p5';
-import ml5 from 'ml5';
+import { analyseAll } from './detection.js';
+import { drawSettlements, drawLabels } from './settlements.js';
 
 import {
   makeIsland,
@@ -15,19 +16,26 @@ new p5((s) => {
   //settlements and voronoi
   let settlements = [];
 
+  let analysed = [];
+
   let island = []; //outline of the land as a list of {x, y} points
   let map;
 
-  s.setup = () => {
+  s.setup = async () => {
     s.createCanvas(842, 595); //A3 landscape ratio
 
-    generate();
+    analysed = await analyseAll(s, (done, total) =>
+      console.log(`${done} / ${total}`),
+    );
+    (console.log(analysed), console.log(analysed));
+
+    generate(analysed);
     //rebuild the map whenever the number of images changes
     countInput.addEventListener('change', generate);
   };
 
   function generate() {
-    const count = Number(countInput.value) || 0;
+    const count = analysed.length;
     settlements = [];
 
     //new random island every time; more images = more detailed coastline
@@ -38,7 +46,8 @@ new p5((s) => {
       const x = s.random(s.width);
       const y = s.random(s.height);
       if (insidePolygon(x, y, island)) {
-        settlements.push({ x, y, colour: s.random(360) }); //colour = hue
+        const image = analysed[settlements.length]; //next image in the list
+        settlements.push({ x, y, image, colour: image.specs.hue });
       }
     }
 
@@ -79,12 +88,6 @@ new p5((s) => {
 
       s.endShape(s.CLOSE);
 
-      s.fill(0);
-      s.noStroke();
-      for (const sets of settlements) {
-        s.ellipse(sets.x, sets.y, 8, 8);
-      }
-
       for (let i = 1; i < settlements.length; i++) {
         const a = settlements[i - 1];
         const b = settlements[i];
@@ -92,11 +95,16 @@ new p5((s) => {
         s.stroke(0);
         s.line(a.x, a.y, b.x, b.y);
       }
+
+      //settlements on top of the roads
+      drawSettlements(s, settlements);
     });
   }
 
   s.draw = () => {
+    if (!map) return;
     s.shape(map);
+    drawLabels(s, settlements); //debug: what ml5 found in each image
   };
 
   s.keyPressed = () => {
