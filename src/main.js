@@ -1,6 +1,7 @@
 import p5 from 'p5';
 import { analyseAll } from './detection.js';
 import { drawSettlements, drawLabels } from './settlements.js';
+import { drawRoad } from './roads.js';
 
 import {
   makeIsland,
@@ -92,8 +93,7 @@ new p5((s) => {
         const a = settlements[i - 1];
         const b = settlements[i];
         if (crossesEdge(a, b, island)) continue; //goes over the sea: skip it
-        s.stroke(0);
-        s.line(a.x, a.y, b.x, b.y);
+        drawRoad(s, a, b);
       }
 
       //settlements on top of the roads
