@@ -80,8 +80,9 @@ new p5((s) => {
 
       //coastline drawn on top so borders don't cover it
       s.fill('#FFFFFF'); //COLOUR OF THE ISLAND
-      s.stroke('#4a3b2a');
-      s.strokeWeight(3);
+      //s.stroke('#4a3b2a');
+      //s.strokeWeight(3);
+      s.noStroke();
       s.beginShape();
       for (const p of island) {
         s.vertex(p.x, p.y);
