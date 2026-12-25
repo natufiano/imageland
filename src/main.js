@@ -11,7 +11,7 @@ import {
   crossesEdge,
 } from './functions.js';
 
-const countInput = document.getElementById('image-count');
+const generateInput = document.getElementById('generate');
 
 new p5((s) => {
   //settlements and voronoi
@@ -32,7 +32,7 @@ new p5((s) => {
 
     generate(analysed);
     //rebuild the map whenever the number of images changes
-    countInput.addEventListener('change', generate);
+    generateInput.addEventListener('click', generate);
   };
 
   function generate() {
