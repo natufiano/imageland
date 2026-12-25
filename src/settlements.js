@@ -59,8 +59,12 @@ export function drawSettlements(s, settlements) {
         hue: sets.colour,
         height: towerHeight(label),
       });
+    } else if (group === 'human') {
+      drawCity(s, sets.x, sets.y, { hue: sets.colour });
+    } else if (group === 'artificial') {
+      drawChurch(s, sets.x, sets.y, { hue: sets.colour });
     } else {
-      drawMarker(s, sets.x, sets.y, group, sets.colour);
+      drawMarker(s, sets.x, sets.y, sets.colour); //nothing detected
     }
   }
   s.pop();
@@ -116,26 +120,107 @@ export function drawTower(s, x, y, { hue, height = 294, width = 16 }) {
   s.pop();
 }
 
-//test marker: a different shape per kind of object, filled with the
-//image's average hue. Expects HSB colour mode.
-function drawMarker(s, x, y, group, hue) {
+export function drawCity(s, x, y, { hue, width = 40 }) {
+  const k = width / 445; //SVG units → pixels
+
+  s.push();
+  s.fill(hue, 70, 80);
+  s.noStroke();
+
+  //left edge of each house, in SVG units
+  for (const left of [0, 153, 306]) {
+    //SVG point → canvas point
+    const point = (px, py) =>
+      s.vertex(x + (left + px - 222.5) * k, y + (py - 222) * k);
+
+    s.beginShape();
+    //roof and right wall
+    point(0, 92);
+    point(69.5, 0);
+    point(139, 92);
+    point(139, 222);
+    //door: an opening with a round top (centre 70, 170, radius 16)
+    point(86, 222);
+    const steps = 12;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI;
+      point(70 + Math.cos(a) * 16, 170 - Math.sin(a) * 16);
+    }
+    point(54, 222);
+    //back to the left wall
+    point(0, 222);
+    s.endShape(s.CLOSE);
+  }
+  s.pop();
+}
+
+export function drawChurch(s, x, y, { hue, width = 36 }) {
+  const k = width / 457; //SVG units → pixels
+  //SVG point → canvas point (the base goes from 27 to 457, middle = 242)
+  const point = (px, py) => s.vertex(x + (px - 242) * k, y + (py - 452) * k);
+  const steps = 12; //points per curve
+
+  //SVG curve → points. a, d = ends, b, c = handles, each [x, y]
+  const curve = (a, b, c, d) => {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      point(
+        s.bezierPoint(a[0], b[0], c[0], d[0], t),
+        s.bezierPoint(a[1], b[1], c[1], d[1], t),
+      );
+    }
+  };
+
+  s.push();
+  s.fill(hue, 70, 80);
+  s.noStroke();
+  s.beginShape();
+
+  //bell tower roof, then the nave on the right
+  point(0, 189);
+  point(36, 132);
+  point(93, 0);
+  point(150, 132);
+  point(185, 189);
+  point(159, 189);
+  point(159, 301);
+  point(457, 301);
+  point(457, 452);
+
+  //door: a large pointed arch, open at the bottom
+  point(392.9, 452);
+  curve([392.9, 440.8], [392.9, 388.5], [354.9, 345], [305, 336.5]);
+  curve([305, 336.5], [257.1, 344.6], [220.5, 386.4], [220.5, 436.6]);
+  point(220.5, 452);
+
+  //back up the left wall
+  point(27, 452);
+  point(27, 189);
+
+  //window: a hole with a round top (centre 92.5, 251.5, radius 14.5)
+  s.beginContour();
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI;
+    point(92.5 + Math.cos(a) * 14.5, 251.5 - Math.sin(a) * 14.5);
+  }
+  point(78, 289);
+  point(107, 289);
+  s.endContour(s.CLOSE);
+
+  s.endShape(s.CLOSE);
+  s.pop();
+}
+
+//test marker for images where nothing was detected: a triangle filled
+//with the image's average hue. Expects HSB colour mode.
+function drawMarker(s, x, y, hue) {
   const r = 6;
   s.push();
   s.fill(hue, 70, 80);
   s.stroke(0);
   s.strokeWeight(1);
 
-  if (group === null) {
-    //triangle
-    s.triangle(x, y - r, x - r, y + r, x + r, y + r);
-  } else if (group == 'human') {
-    //square
-    s.rectMode(s.CENTER);
-    s.rect(x, y, r * 2, r * 2);
-  } else {
-    //anything else → diamond
-    s.quad(x, y - r, x + r, y, x, y + r, x - r, y);
-  }
+  s.triangle(x, y - r, x - r, y + r, x + r, y + r);
   s.pop();
 }
 
