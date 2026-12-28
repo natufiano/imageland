@@ -3,7 +3,7 @@ import { analyseAll } from './detection.js';
 import { drawSettlements, drawLabels } from './settlements.js';
 import { drawRoad } from './roads.js';
 import { drawTexture, TEXTURES } from './biomes.js';
-import { nameOf } from './labels.js';
+import { nameOf, mapNameOf } from './labels.js';
 
 import {
   makeIsland,
@@ -23,6 +23,7 @@ new p5((s) => {
 
   let island = []; //outline of the land as a list of {x, y} points
   let map;
+  let mapName = ''; //title of the whole map
   let font;
 
   s.setup = async () => {
@@ -43,6 +44,7 @@ new p5((s) => {
   function generate() {
     const count = analysed.length;
     settlements = [];
+    mapName = mapNameOf(s, analysed);
 
     //new random island every time; more images = more detailed coastline
     island = makeIsland(s, count);
@@ -121,7 +123,17 @@ new p5((s) => {
   s.draw = () => {
     if (!map) return;
     s.shape(map);
-    drawLabels(s, settlements, font); //debug: what ml5 found in each image
+    drawLabels(s, settlements, font); //settlement names
+
+    //map title, top left corner
+    s.push();
+    s.fill('#4a3b2a');
+    s.noStroke();
+    s.textFont(font);
+    s.textSize(32);
+    s.textAlign(s.LEFT, s.TOP);
+    s.text(mapName, 24, 20);
+    s.pop();
   };
 
   s.keyPressed = () => {

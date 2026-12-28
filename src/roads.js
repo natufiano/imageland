@@ -32,7 +32,7 @@ export function drawRoad(s, a, b, { width = 8 } = {}) {
 
   s.push();
   s.noFill();
-  s.stroke(0, 150);
+  s.stroke(161, 93, 10, 150);
   s.strokeWeight(0.5);
 
   //repeat the tile until the road is covered
