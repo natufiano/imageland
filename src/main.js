@@ -17,7 +17,8 @@ const generateInput = document.getElementById('generate');
 const filesInput = document.getElementById('files');
 const folderInput = document.getElementById('folder');
 const statusTexts = document.querySelectorAll('.status');
-const buttons = document.querySelectorAll('button, input[type="button"]');
+const restartButton = document.getElementById('restart');
+const settlementList = document.getElementById('settlements');
 
 function setStatus(text) {
   for (const el of statusTexts) el.textContent = text;
@@ -25,6 +26,8 @@ function setStatus(text) {
 
 //no clicking while images are being analysed
 function setBusy(busy) {
+  //looked up every time, because the list of settlements changes
+  const buttons = document.querySelectorAll('button, input[type="button"]');
   for (const button of buttons) button.disabled = busy;
 }
 
@@ -38,6 +41,7 @@ new p5((s) => {
   let map;
   let mapName = ''; //title of the whole map
   let font;
+  let highlighted = null; //settlement pointed at in the list
 
   s.setup = async () => {
     s.createCanvas(842, 595); //A3 landscape ratio
@@ -57,6 +61,7 @@ new p5((s) => {
       });
     }
     generateInput.addEventListener('click', generate);
+    restartButton.addEventListener('click', restart);
     setBusy(false);
   };
 
@@ -85,6 +90,11 @@ new p5((s) => {
       );
 
       if (results.length > 0) {
+        //address of each photo, for its thumbnail in the list
+        const fileOf = new Map(added.map((file) => [keyOf(file), file]));
+        for (const image of results) {
+          image.url = URL.createObjectURL(fileOf.get(image.key));
+        }
         analysed = [...analysed, ...results];
         generate();
         document.body.classList.add('has-map'); //swaps the prompt for the map
@@ -98,6 +108,72 @@ new p5((s) => {
     } finally {
       setBusy(false);
     }
+  }
+
+  //remove one settlement and its image. The island and the other
+  //settlements stay where they are
+  function removeSettlement(sets) {
+    URL.revokeObjectURL(sets.image.url);
+    analysed = analysed.filter((image) => image !== sets.image);
+    settlements = settlements.filter((other) => other !== sets);
+    setStatus('');
+
+    if (settlements.length === 0) restart();
+    else buildMap();
+  }
+
+  //forget every image and go back to the upload prompt
+  function restart() {
+    for (const image of analysed) URL.revokeObjectURL(image.url);
+    analysed = [];
+    settlements = [];
+    island = [];
+    map = undefined;
+    mapName = '';
+    listSettlements();
+    setStatus('');
+    document.body.classList.remove('has-map');
+  }
+
+  //the list in the sidebar: which image each settlement comes from
+  function listSettlements() {
+    highlighted = null;
+    settlementList.replaceChildren(
+      ...settlements.map((sets) => {
+        const item = document.createElement('li');
+
+        const photo = document.createElement('img');
+        photo.src = sets.image.url;
+        photo.alt = '';
+        photo.loading = 'lazy';
+
+        const text = document.createElement('div');
+        const name = document.createElement('p');
+        name.textContent = sets.name;
+        const file = document.createElement('p');
+        file.className = 'file-name';
+        file.textContent = sets.image.id;
+        file.title = sets.image.id;
+        text.append(name, file);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${sets.name}`);
+        remove.addEventListener('click', () => removeSettlement(sets));
+
+        //circle the settlement on the map while pointing at it here
+        const show = () => (highlighted = sets);
+        const hide = () => (highlighted = null);
+        item.addEventListener('mouseenter', show);
+        item.addEventListener('mouseleave', hide);
+        item.addEventListener('focusin', show);
+        item.addEventListener('focusout', hide);
+
+        item.append(photo, text, remove);
+        return item;
+      }),
+    );
   }
 
   function generate() {
@@ -120,10 +196,16 @@ new p5((s) => {
           image,
           colour: image.specs.hue,
           name: nameOf(image),
+          texture: TEXTURES[settlements.length % TEXTURES.length],
         });
       }
     }
 
+    buildMap();
+  }
+
+  //territories, roads and drawing for the current island and settlements
+  function buildMap() {
     settlements = orderByNearest(settlements);
 
     //voronoi: each settlement gets the part of the island closer to it
@@ -140,7 +222,7 @@ new p5((s) => {
       s.colorMode(s.HSB, 360, 100, 100);
       s.stroke('#4a3b2a');
       s.strokeWeight(1);
-      for (const [i, sets] of settlements.entries()) {
+      for (const sets of settlements) {
         s.strokeWeight(1);
         s.fill(sets.colour, 10, 200); //cell colour
         s.beginShape();
@@ -150,7 +232,7 @@ new p5((s) => {
 
         s.strokeWeight(0.5);
         s.stroke(sets.colour, 90, 150); //cell colour
-        drawTexture(s, sets.territory, TEXTURES[i % TEXTURES.length]);
+        drawTexture(s, sets.territory, sets.texture);
       }
       s.colorMode(s.RGB, 255);
 
@@ -177,12 +259,23 @@ new p5((s) => {
       //settlements on top of the roads
       drawSettlements(s, settlements);
     });
+
+    listSettlements();
   }
 
   s.draw = () => {
     if (!map) return;
     s.shape(map);
     drawLabels(s, settlements, font); //settlement names
+
+    if (highlighted) {
+      s.push();
+      s.noFill();
+      s.stroke('#4a3b2a');
+      s.strokeWeight(2);
+      s.circle(highlighted.x, highlighted.y - 10, 60);
+      s.pop();
+    }
 
     //map title, top left corner
     s.push();
