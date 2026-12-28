@@ -3,6 +3,7 @@ import { analyseAll } from './detection.js';
 import { drawSettlements, drawLabels } from './settlements.js';
 import { drawRoad } from './roads.js';
 import { drawTexture, TEXTURES } from './biomes.js';
+import { nameOf } from './labels.js';
 
 import {
   makeIsland,
@@ -22,9 +23,12 @@ new p5((s) => {
 
   let island = []; //outline of the land as a list of {x, y} points
   let map;
+  let font;
 
   s.setup = async () => {
     s.createCanvas(842, 595); //A3 landscape ratio
+
+    font = await s.loadFont('/Alegreya-Regular.ttf');
 
     analysed = await analyseAll(s, (done, total) =>
       console.log(`${done} / ${total}`),
@@ -49,7 +53,13 @@ new p5((s) => {
       const y = s.random(s.height);
       if (insidePolygon(x, y, island)) {
         const image = analysed[settlements.length]; //next image in the list
-        settlements.push({ x, y, image, colour: image.specs.hue });
+        settlements.push({
+          x,
+          y,
+          image,
+          colour: image.specs.hue,
+          name: nameOf(image),
+        });
       }
     }
 
@@ -111,7 +121,7 @@ new p5((s) => {
   s.draw = () => {
     if (!map) return;
     s.shape(map);
-    drawLabels(s, settlements); //debug: what ml5 found in each image
+    drawLabels(s, settlements, font); //debug: what ml5 found in each image
   };
 
   s.keyPressed = () => {

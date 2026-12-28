@@ -226,14 +226,14 @@ function drawMarker(s, x, y, hue) {
 
 //debug: write each settlement's image id + labels next to it.
 //call in draw(), after s.shape(map): it is not part of the SVG
-export function drawLabels(s, settlements) {
+export function drawLabels(s, settlements, font) {
   s.push();
   s.fill(0);
   s.noStroke();
-  s.textSize(10);
+  s.textFont(font);
+  s.textSize(12);
   for (const sets of settlements) {
-    const labels = Object.keys(sets.image.specs.labels).join(', ') || '—';
-    s.text(`${sets.image.id.slice(0, 8)}: ${labels}`, sets.x + 10, sets.y + 4);
+    s.text(sets.name, sets.x + 10, sets.y + 4);
   }
   s.pop();
 }
