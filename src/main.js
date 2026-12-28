@@ -1,6 +1,13 @@
 import p5 from 'p5';
 import { analyseAll, keyOf } from './detection.js';
-import { drawSettlements, drawLabels } from './settlements.js';
+import {
+  drawSettlements,
+  drawLabels,
+  drawText,
+  iconBox,
+} from './settlements.js';
+import { placeLabels } from './placement.js';
+import { exportSVG, exportPDF } from './export.js';
 import { drawRoad } from './roads.js';
 import { drawTexture, TEXTURES } from './biomes.js';
 import { nameOf, mapNameOf } from './labels.js';
@@ -13,10 +20,12 @@ import {
   crossesEdge,
 } from './functions.js';
 
-const generateInput = document.getElementById('generate');
+const generateButton = document.getElementById('generate');
 const filesInput = document.getElementById('files');
 const folderInput = document.getElementById('folder');
 const statusTexts = document.querySelectorAll('.status');
+const svgButton = document.getElementById('export-svg');
+const pdfButton = document.getElementById('export-pdf');
 const restartButton = document.getElementById('restart');
 const settlementList = document.getElementById('settlements');
 
@@ -27,7 +36,7 @@ function setStatus(text) {
 //no clicking while images are being analysed
 function setBusy(busy) {
   //looked up every time, because the list of settlements changes
-  const buttons = document.querySelectorAll('button, input[type="button"]');
+  const buttons = document.querySelectorAll('button');
   for (const button of buttons) button.disabled = busy;
 }
 
@@ -39,7 +48,7 @@ new p5((s) => {
 
   let island = []; //outline of the land as a list of {x, y} points
   let map;
-  let mapName = ''; //title of the whole map
+  let title; //name of the whole map: { text, x, y, size, colour }
   let font;
   let highlighted = null; //settlement pointed at in the list
 
@@ -60,7 +69,23 @@ new p5((s) => {
         addImages(files);
       });
     }
-    generateInput.addEventListener('click', generate);
+    generateButton.addEventListener('click', generate);
+    svgButton.addEventListener('click', () =>
+      exportSVG(s, map, { font, title, settlements }),
+    );
+    pdfButton.addEventListener('click', async () => {
+      setBusy(true);
+      setStatus('Creating the PDF…');
+      try {
+        await exportPDF(s, map, { font, title, settlements });
+        setStatus('');
+      } catch (err) {
+        console.error(err);
+        setStatus('The PDF could not be created. Try again.');
+      } finally {
+        setBusy(false);
+      }
+    });
     restartButton.addEventListener('click', restart);
     setBusy(false);
   };
@@ -129,7 +154,7 @@ new p5((s) => {
     settlements = [];
     island = [];
     map = undefined;
-    mapName = '';
+    title = undefined;
     listSettlements();
     setStatus('');
     document.body.classList.remove('has-map');
@@ -179,7 +204,13 @@ new p5((s) => {
   function generate() {
     const count = analysed.length;
     settlements = [];
-    mapName = mapNameOf(s, analysed);
+    title = {
+      text: mapNameOf(s, analysed),
+      x: 24,
+      y: 46,
+      size: 32,
+      colour: '#4a3b2a',
+    };
 
     //new random island every time; more images = more detailed coastline
     island = makeIsland(s, count);
@@ -260,7 +291,46 @@ new p5((s) => {
       drawSettlements(s, settlements);
     });
 
+    layOutLabels();
     listSettlements();
+  }
+
+  //choose where each settlement's name goes, so that none of them overlap
+  function layOutLabels() {
+    const size = 12;
+    const ascent = 10; //from the top of the letters to the baseline
+    const height = 14;
+
+    s.push();
+    s.textFont(font);
+    s.textSize(size);
+    const items = settlements.map((sets) => ({
+      icon: iconBox(sets),
+      w: s.textWidth(sets.name),
+      h: height,
+    }));
+    s.textSize(title.size);
+    const titleBox = {
+      x: title.x,
+      y: title.y - 28,
+      w: s.textWidth(title.text),
+      h: 38,
+    };
+    s.pop();
+
+    const area = { x: 4, y: 4, w: s.width - 8, h: s.height - 8 };
+    const places = placeLabels(items, area, [titleBox]);
+    for (const [i, sets] of settlements.entries()) {
+      const place = places[i];
+      sets.label = place && {
+        text: sets.name,
+        x: place.box.x,
+        y: place.box.y + ascent,
+        size,
+        colour: '#000000',
+        line: place.line,
+      };
+    }
   }
 
   s.draw = () => {
@@ -277,18 +347,6 @@ new p5((s) => {
       s.pop();
     }
 
-    //map title, top left corner
-    s.push();
-    s.fill('#4a3b2a');
-    s.noStroke();
-    s.textFont(font);
-    s.textSize(32);
-    s.textAlign(s.LEFT, s.TOP);
-    s.text(mapName, 24, 20);
-    s.pop();
-  };
-
-  s.keyPressed = () => {
-    if (s.key === 's' && map) s.saveSVG(map, 'island.svg');
+    drawText(s, font, title);
   };
 });

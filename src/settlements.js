@@ -224,16 +224,43 @@ function drawMarker(s, x, y, hue) {
   s.pop();
 }
 
-//debug: write each settlement's image id + labels next to it.
-//call in draw(), after s.shape(map): it is not part of the SVG
-export function drawLabels(s, settlements, font) {
+//space taken by a settlement's drawing, as { x, y, w, h } from the top left
+export function iconBox({ x, y, image }) {
+  const label = topLabel(image);
+  const group = groupOf(label);
+  if (group === 'human') return { x: x - 20, y: y - 20, w: 40, h: 20 };
+  if (group === 'artificial') return { x: x - 19, y: y - 36, w: 36, h: 36 };
+  if (group === 'biological') {
+    const h = (towerHeight(label) * 16) / 165;
+    return { x: x - 8, y: y - h, w: 16, h };
+  }
+  return { x: x - 6, y: y - 6, w: 12, h: 12 };
+}
+
+//write a text: { text, x, y, size, colour }, y = baseline
+export function drawText(s, font, { text, x, y, size, colour }) {
   s.push();
-  s.fill(0);
+  s.fill(colour);
   s.noStroke();
   s.textFont(font);
-  s.textSize(12);
-  for (const sets of settlements) {
-    s.text(sets.name, sets.x + 10, sets.y + 4);
+  s.textSize(size);
+  s.textAlign(s.LEFT, s.BASELINE);
+  s.text(text, x, y);
+  s.pop();
+}
+
+//write each settlement's name, with a thin line to it if it is far away
+export function drawLabels(s, settlements, font) {
+  s.push();
+  s.stroke('#4a3b2a');
+  s.strokeWeight(0.5);
+  for (const { label } of settlements) {
+    if (label?.line) {
+      s.line(label.line.x1, label.line.y1, label.line.x2, label.line.y2);
+    }
   }
   s.pop();
+  for (const { label } of settlements) {
+    if (label) drawText(s, font, label);
+  }
 }

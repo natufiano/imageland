@@ -1,6 +1,11 @@
 :root {
   --font-title: 'Modern Antiqua', cursive;
   --font-body: 'Alegreya', serif;
+
+  /* same colours as the map */
+  --ink: #4a3b2a;
+  --sea: #cfe3ea;
+  --paper: #fffaf0;
 }
 
 *,
@@ -15,20 +20,20 @@ body {
   display: flex;
   width: 100vw;
   height: 100vh;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
 }
 
 aside {
   width: 25rem;
   height: 100%;
-  border-right: 2px dashed black;
-  padding: 1rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-right: 2px dashed var(--ink);
+  padding: 1rem;
   overflow-y: auto; /* long lists of settlements scroll */
-}
-
-label,
-p,
-button {
-  font-family: var(--font-body);
 }
 
 main {
@@ -44,12 +49,44 @@ h2 {
   font-weight: 400;
 }
 
-.control-params {
-  margin-top: 1rem;
+h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
 }
 
 button {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
   padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--sea);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.status:not(:empty) {
+  margin-top: 0.5rem;
 }
 
 #settlements {
@@ -60,18 +97,24 @@ button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.25rem;
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--ink);
 }
 
 #settlements li:hover,
 #settlements li:focus-within {
-  background: #cfe3ea;
+  background: var(--sea);
+}
+
+#settlements li:hover button:hover {
+  background: var(--paper); /* visible on top of the highlighted row */
 }
 
 #settlements img {
   width: 3rem;
   height: 3rem;
   object-fit: cover;
+  border-radius: 4px;
 }
 
 #settlements div {
@@ -90,12 +133,17 @@ button {
   text-align: center;
 }
 
-#prompt > * + * {
-  margin-top: 0.5rem;
+#prompt h2 {
+  font-size: 1.75rem;
+}
+
+#prompt .buttons {
+  justify-content: center;
+  margin-top: 1rem;
 }
 
 /* before the first upload: only the prompt. after it: map + controls */
-body:not(.has-map) .control-params,
+body:not(.has-map) .controls,
 body:not(.has-map) main canvas,
 .has-map #prompt {
   display: none !important; /* p5 sets display on the canvas itself */
