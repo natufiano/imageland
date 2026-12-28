@@ -84,18 +84,45 @@ export function mapNameOf(s, images) {
   return name[0].toUpperCase() + name.slice(1);
 }
 
-export function nameOf({ id, specs, detections }) {
-  // seeded by file name: same photo = same name
+//used only when every name for a kind of image is taken
+const QUALIFIERS = ['New', 'Old', 'Upper', 'Lower', 'Great', 'Little'];
+
+//name of a settlement. used = Set of the names that are already taken
+export function nameOf({ id, specs, detections }, used = new Set()) {
+  // seeded by file name: same photo = same name, unless it is taken
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const pick = (list, shift) => list[(h >>> shift) % list.length];
 
   const label = topLabel({ detections });
-  const prefix = prefixOf(specs);
-  const root = ROOTS[label] ?? [''];
-  const name =
-    pick(prefix, 0) +
-    pick(root, 4) +
-    pick(SUFFIXES[groupOf(label) ?? 'none'], 8);
-  return name[0].toUpperCase() + name.slice(1);
+  const prefixes = prefixOf(specs);
+  const roots = ROOTS[label] ?? [''];
+  const suffixes = SUFFIXES[groupOf(label) ?? 'none'];
+
+  const join = (prefix, root, suffix) => {
+    const name = prefix + root + suffix;
+    return name[0].toUpperCase() + name.slice(1);
+  };
+  const first = join(pick(prefixes, 0), pick(roots, 4), pick(suffixes, 8));
+  if (!used.has(first)) return first;
+
+  //taken: try every other combination of the same words
+  const all = prefixes.flatMap((prefix) =>
+    roots.flatMap((root) =>
+      suffixes.map((suffix) => join(prefix, root, suffix)),
+    ),
+  );
+  const start = h % all.length; //so they are not always tried in the same order
+  const names = [...all.slice(start), ...all.slice(0, start)];
+
+  //then "New ...", "Old ...", and finally numbers: "... 2", "... 3"
+  for (const qualifier of ['', ...QUALIFIERS]) {
+    for (const name of names) {
+      const full = qualifier ? `${qualifier} ${name}` : name;
+      if (!used.has(full)) return full;
+    }
+  }
+  let n = 2;
+  while (used.has(`${first} ${n}`)) n++;
+  return `${first} ${n}`;
 }

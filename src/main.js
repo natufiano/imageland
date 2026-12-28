@@ -115,9 +115,13 @@ new p5((s) => {
       );
 
       if (results.length > 0) {
-        //address of each photo, for its thumbnail in the list
+        //name and thumbnail address of each new image
         const fileOf = new Map(added.map((file) => [keyOf(file), file]));
+        //names are chosen here, once, so they stay the same on every new land
+        const usedNames = new Set(analysed.map((image) => image.name));
         for (const image of results) {
+          image.name = nameOf(image, usedNames);
+          usedNames.add(image.name);
           image.url = URL.createObjectURL(fileOf.get(image.key));
         }
         analysed = [...analysed, ...results];
@@ -226,7 +230,7 @@ new p5((s) => {
           y,
           image,
           colour: image.specs.hue,
-          name: nameOf(image),
+          name: image.name,
           texture: TEXTURES[settlements.length % TEXTURES.length],
         });
       }
