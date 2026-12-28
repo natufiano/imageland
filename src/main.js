@@ -2,6 +2,7 @@ import p5 from 'p5';
 import { analyseAll } from './detection.js';
 import { drawSettlements, drawLabels } from './settlements.js';
 import { drawRoad } from './roads.js';
+import { drawTexture, TEXTURES } from './biomes.js';
 
 import {
   makeIsland,
@@ -68,20 +69,25 @@ new p5((s) => {
       s.colorMode(s.HSB, 360, 100, 100);
       s.stroke('#4a3b2a');
       s.strokeWeight(1);
-      for (const sets of settlements) {
-        //s.fill(sets.colour, 30, 92); //COLORING THE VORONOI CELLS!!!
-        /*
+      for (const [i, sets] of settlements.entries()) {
+        s.strokeWeight(1);
+        s.fill(sets.colour, 10, 200); //cell colour
         s.beginShape();
+        s.noStroke();
         for (const p of sets.territory) s.vertex(p.x, p.y);
         s.endShape(s.CLOSE);
-        */
+
+        s.strokeWeight(0.5);
+        s.stroke(sets.colour, 90, 150); //cell colour
+        drawTexture(s, sets.territory, TEXTURES[i % TEXTURES.length]);
       }
       s.colorMode(s.RGB, 255);
 
       //coastline drawn on top so borders don't cover it
-      s.fill('#FFFFFF'); //COLOUR OF THE ISLAND
-      //s.stroke('#4a3b2a');
-      //s.strokeWeight(3);
+      //s.fill('#FFFFFF'); //COLOUR OF THE ISLAND
+      s.noFill();
+      s.stroke('#4a3b2a');
+      s.strokeWeight(3);
       s.noStroke();
       s.beginShape();
       for (const p of island) {
