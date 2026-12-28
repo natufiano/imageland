@@ -1,5 +1,5 @@
 import p5 from 'p5';
-import { analyseAll } from './detection.js';
+import { analyseAll, keyOf } from './detection.js';
 import { drawSettlements, drawLabels } from './settlements.js';
 import { drawRoad } from './roads.js';
 import { drawTexture, TEXTURES } from './biomes.js';
@@ -14,6 +14,19 @@ import {
 } from './functions.js';
 
 const generateInput = document.getElementById('generate');
+const filesInput = document.getElementById('files');
+const folderInput = document.getElementById('folder');
+const statusTexts = document.querySelectorAll('.status');
+const buttons = document.querySelectorAll('button, input[type="button"]');
+
+function setStatus(text) {
+  for (const el of statusTexts) el.textContent = text;
+}
+
+//no clicking while images are being analysed
+function setBusy(busy) {
+  for (const button of buttons) button.disabled = busy;
+}
 
 new p5((s) => {
   //settlements and voronoi
@@ -31,15 +44,61 @@ new p5((s) => {
 
     font = await s.loadFont('/Alegreya-Regular.ttf');
 
-    analysed = await analyseAll(s, (done, total) =>
-      console.log(`${done} / ${total}`),
-    );
-    (console.log(analysed), console.log(analysed));
-
-    generate(analysed);
-    //rebuild the map whenever the number of images changes
+    //no map yet: it is created when the user picks the first images
+    for (const button of document.querySelectorAll('[data-opens]')) {
+      const input = document.getElementById(button.dataset.opens);
+      button.addEventListener('click', () => input.click());
+    }
+    for (const input of [filesInput, folderInput]) {
+      input.addEventListener('change', () => {
+        const files = [...input.files];
+        input.value = ''; //so the same files can be picked again
+        addImages(files);
+      });
+    }
     generateInput.addEventListener('click', generate);
+    setBusy(false);
   };
+
+  //analyse the picked files, add them to the ones already on the map
+  //and rebuild it
+  async function addImages(files) {
+    //a folder can contain anything: keep only images that are not there yet
+    const images = files.filter((file) => file.type.startsWith('image/'));
+    const used = new Set(analysed.map((image) => image.key));
+    const added = images.filter((file) => !used.has(keyOf(file)));
+
+    if (added.length === 0) {
+      setStatus(
+        images.length === 0
+          ? 'No images found there.'
+          : 'Those images are already on the map.',
+      );
+      return;
+    }
+
+    setBusy(true);
+    setStatus('Reading images…');
+    try {
+      const { results, failed } = await analyseAll(s, added, (done, total) =>
+        setStatus(`Reading images: ${done} / ${total}`),
+      );
+
+      if (results.length > 0) {
+        analysed = [...analysed, ...results];
+        generate();
+        document.body.classList.add('has-map'); //swaps the prompt for the map
+      }
+      setStatus(
+        failed.length > 0 ? `Could not open: ${failed.join(', ')}` : '',
+      );
+    } catch (err) {
+      console.error(err);
+      setStatus('Something went wrong while reading the images. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function generate() {
     const count = analysed.length;
@@ -137,6 +196,6 @@ new p5((s) => {
   };
 
   s.keyPressed = () => {
-    if (s.key === 's') s.saveSVG(map, 'island.svg');
+    if (s.key === 's' && map) s.saveSVG(map, 'island.svg');
   };
 });

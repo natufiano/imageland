@@ -1,43 +1,52 @@
 import ml5 from 'ml5';
 
-//every image in src/images, as { id, url }
-//id = file name (stays the same between dev and build, so it is used as the cache key)
-//url = what Vite serves it as (changes in the build, so never used as a key)
-export const images = Object.entries(
-  import.meta.glob('./images/*.{jpg,jpeg,png,JPG,JPEG,PNG}', {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }),
-).map(([path, url]) => ({ id: path.split('/').pop(), url }));
-
 //results are saved here so ml5 only runs once per image
-const CACHE_KEY = 'imageland-analysis-v1';
+const CACHE_KEY = 'imageland-analysis-v2';
 
-//analyse every image: detections + colour specs.
+//the ml5 model, loaded the first time it is needed and then kept
+let detector = null;
+
+//identifies a photo: two different photos can both be called IMG_0001.jpg,
+//so the name alone is not enough
+export function keyOf(file) {
+  return `${file.name}|${file.size}|${file.lastModified}`;
+}
+
+//analyse the files the user picked: detections + colour specs.
+//returns { results, failed }: failed = names of files that couldn't be opened.
 //images already in the cache are not detected again, and the model
 //is only loaded if at least one image is new.
-//onProgress(done, total, id) is optional, e.g. to show "3 / 12" on screen
-export async function analyseAll(s, onProgress) {
+//onProgress(done, total) is optional, e.g. to show "3 / 12" on screen
+export async function analyseAll(s, files, onProgress) {
   const cache = readCache();
   const results = [];
-  let detector = null;
+  const failed = [];
 
-  for (let i = 0; i < images.length; i++) {
-    const { id, url } = images[i];
+  for (const [i, file] of files.entries()) {
+    const key = keyOf(file);
 
-    if (!cache[id]) {
-      //load the model the first time it is actually needed
+    if (!cache[key]) {
       if (!detector) detector = await ml5.objectDetection('cocossd');
-      cache[id] = await analyse(s, detector, url);
-      writeCache(cache);
+
+      //temporary address for the file: it never leaves the browser
+      const url = URL.createObjectURL(file);
+      try {
+        cache[key] = await analyse(s, detector, url);
+        writeCache(cache);
+      } catch (err) {
+        console.warn('could not open', file.name, err);
+        failed.push(file.name);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
 
-    results.push({ id, url, ...cache[id] });
-    if (onProgress) onProgress(i + 1, images.length, id);
+    //id = file name, used to pick the settlement's name
+    if (cache[key]) results.push({ id: file.name, key, ...cache[key] });
+    if (onProgress) onProgress(i + 1, files.length);
   }
 
-  return results;
+  return { results, failed };
 }
 
 //detect objects and measure colours of one image.
@@ -154,7 +163,11 @@ function readCache() {
 }
 
 function writeCache(cache) {
-  localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch (err) {
+    console.warn('cache is full, results not saved', err);
+  }
 }
 
 //forget all results (e.g. after replacing a photo with one of the same name)

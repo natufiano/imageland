@@ -20,9 +20,32 @@
 
     <div class="control-params">
       <label for="generate">Generate new land</label>
-      <input type="button" id="generate" value="Generate" onclick="generate">
+      <input type="button" id="generate" value="Generate" disabled>
+    </div>
+
+    <div class="control-params">
+      <p>Add more images</p>
+      <button type="button" data-opens="files" disabled>Add images</button>
+      <button type="button" data-opens="folder" disabled>Add folder</button>
+      <p class="status" role="status"></p>
     </div>
   </aside>
+
+  <!-- p5 puts the canvas in here -->
+  <main>
+    <section id="prompt">
+      <h2>Upload images to create your land</h2>
+      <p>Each image becomes a settlement on the map</p>
+      <button type="button" data-opens="files" disabled>Choose images</button>
+      <button type="button" data-opens="folder" disabled>Choose a folder</button>
+      <p class="status" role="status"></p>
+    </section>
+  </main>
+
+  <!-- opened by the buttons above -->
+  <input type="file" id="files" accept="image/*" multiple hidden>
+  <input type="file" id="folder" webkitdirectory hidden>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 

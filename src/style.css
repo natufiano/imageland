@@ -24,7 +24,9 @@ aside {
   padding: 1rem 0.5rem;
 }
 
-label {
+label,
+p,
+button {
   font-family: var(--font-body);
 }
 
@@ -35,7 +37,31 @@ main {
   align-items: center;
 }
 
-h1 {
+h1,
+h2 {
   font-family: var(--font-title);
   font-weight: 400;
+}
+
+.control-params {
+  margin-top: 1rem;
+}
+
+button {
+  padding: 0.25rem 0.75rem;
+}
+
+#prompt {
+  text-align: center;
+}
+
+#prompt > * + * {
+  margin-top: 0.5rem;
+}
+
+/* before the first upload: only the prompt. after it: map + controls */
+body:not(.has-map) .control-params,
+body:not(.has-map) main canvas,
+.has-map #prompt {
+  display: none !important; /* p5 sets display on the canvas itself */
 }
