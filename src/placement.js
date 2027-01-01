@@ -5,7 +5,7 @@ const GAP = 3; //empty space kept around every name
 const STEP = 8; //how much further away each new attempt is, in pixels
 const ANGLES = 16; //directions tried at every distance
 
-function boxesOverlap(a, b, gap = 0) {
+export function boxesOverlap(a, b, gap = 0) {
   return (
     a.x < b.x + b.w + gap &&
     b.x < a.x + a.w + gap &&
@@ -16,7 +16,7 @@ function boxesOverlap(a, b, gap = 0) {
 
 //does the line touch the box? Keeps the part of the line that is inside the
 //box's left/right and top/bottom limits, and checks if anything is left
-function lineHitsBox({ x1, y1, x2, y2 }, box) {
+export function lineHitsBox({ x1, y1, x2, y2 }, box) {
   let from = 0;
   let to = 1;
   for (const [start, delta, min, max] of [

@@ -6,10 +6,16 @@ import {
   drawText,
   iconBox,
 } from './settlements.js';
-import { placeLabels } from './placement.js';
+import { placeLabels, boxesOverlap, lineHitsBox } from './placement.js';
 import { exportSVG, exportPDF } from './export.js';
 import { drawRoad } from './roads.js';
-import { drawTexture, TEXTURES } from './biomes.js';
+import {
+  drawTexture,
+  drawTrees,
+  drawPlains,
+  landColour,
+  TEXTURES,
+} from './biomes.js';
 import { nameOf, mapNameOf } from './labels.js';
 
 import {
@@ -249,6 +255,27 @@ new p5((s) => {
       sets.territory = territoryOf(sets, settlements, island);
     }
 
+    //roads between neighbours, except the ones that go over the sea
+    const roads = [];
+    for (let i = 1; i < settlements.length; i++) {
+      const a = settlements[i - 1];
+      const b = settlements[i];
+      if (!crossesEdge(a, b, island)) roads.push([a, b]);
+    }
+
+    //no trees or grass under the drawings and names, so they stay readable
+    const taken = layOutLabels();
+    const isFree = (box) => {
+      //4 = half the width of a road
+      const wide = { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 };
+      return (
+        !taken.some((other) => boxesOverlap(box, other, 2)) &&
+        !roads.some(([a, b]) =>
+          lineHitsBox({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }, wide),
+        )
+      );
+    };
+
     //record everything (land + settlements) so it all ends up in the SVG
     map = s.buildShape(() => {
       s.background('#cfe3ea');
@@ -259,12 +286,20 @@ new p5((s) => {
       s.strokeWeight(1);
       for (const sets of settlements) {
         s.strokeWeight(1);
-        s.fill(sets.colour, 10, 200); //cell colour
+        s.fill(...landColour(sets.texture, sets.colour)); //cell colour
         s.beginShape();
         s.noStroke();
         for (const p of sets.territory) s.vertex(p.x, p.y);
         s.endShape(s.CLOSE);
 
+        if (sets.texture === 'trees') {
+          drawTrees(s, sets.territory, sets, isFree);
+          continue;
+        }
+        if (sets.texture === 'plains') {
+          drawPlains(s, sets.territory, sets, isFree);
+          continue;
+        }
         s.strokeWeight(0.5);
         s.stroke(sets.colour, 90, 150); //cell colour
         drawTexture(s, sets.territory, sets.texture);
@@ -284,22 +319,17 @@ new p5((s) => {
 
       s.endShape(s.CLOSE);
 
-      for (let i = 1; i < settlements.length; i++) {
-        const a = settlements[i - 1];
-        const b = settlements[i];
-        if (crossesEdge(a, b, island)) continue; //goes over the sea: skip it
-        drawRoad(s, a, b);
-      }
+      for (const [a, b] of roads) drawRoad(s, a, b);
 
       //settlements on top of the roads
       drawSettlements(s, settlements);
     });
 
-    layOutLabels();
     listSettlements();
   }
 
-  //choose where each settlement's name goes, so that none of them overlap
+  //choose where each settlement's name goes, so that none of them overlap.
+  //returns the boxes taken by the icons, the names and the title
   function layOutLabels() {
     const size = 12;
     const ascent = 10; //from the top of the letters to the baseline
@@ -335,6 +365,11 @@ new p5((s) => {
         line: place.line,
       };
     }
+    return [
+      titleBox,
+      ...items.map((item) => item.icon),
+      ...places.filter(Boolean).map((place) => place.box),
+    ];
   }
 
   s.draw = () => {
