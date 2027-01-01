@@ -30,21 +30,23 @@ const FOOD = [
 
 const BIOLOGICAL = [...ANIMALS, ...PLANTS, ...FOOD];
 
-//COCO-SSD label → 'human', 'biological', 'artificial', or null if nothing was found
+//COCO-SSD label → 'human', 'biological' or 'artificial'
 export function groupOf(label) {
-  if (label === null) return null;
   if (label === 'person') return 'human';
   if (BIOLOGICAL.includes(label)) return 'biological';
   return 'artificial';
 }
 
-//the label ml5 is most sure about, or null if nothing was found
+//images where nothing was found count as plants
+const FALLBACK = PLANTS[0];
+
+//the label ml5 is most sure about
 export function topLabel(image) {
   let best = null;
   for (const d of image.detections) {
     if (!best || d.confidence > best.confidence) best = d;
   }
-  return best ? best.label : null;
+  return best ? best.label : FALLBACK;
 }
 
 //draw every settlement (call inside buildShape so it ends up in the SVG)
@@ -61,10 +63,8 @@ export function drawSettlements(s, settlements) {
       });
     } else if (group === 'human') {
       drawCity(s, sets.x, sets.y, { hue: sets.colour });
-    } else if (group === 'artificial') {
-      drawChurch(s, sets.x, sets.y, { hue: sets.colour });
     } else {
-      drawMarker(s, sets.x, sets.y, sets.colour); //nothing detected
+      drawChurch(s, sets.x, sets.y, { hue: sets.colour });
     }
   }
   s.pop();
@@ -211,30 +211,14 @@ export function drawChurch(s, x, y, { hue, width = 36 }) {
   s.pop();
 }
 
-//test marker for images where nothing was detected: a triangle filled
-//with the image's average hue. Expects HSB colour mode.
-function drawMarker(s, x, y, hue) {
-  const r = 6;
-  s.push();
-  s.fill(hue, 70, 80);
-  s.stroke(0);
-  s.strokeWeight(1);
-
-  s.triangle(x, y - r, x - r, y + r, x + r, y + r);
-  s.pop();
-}
-
 //space taken by a settlement's drawing, as { x, y, w, h } from the top left
 export function iconBox({ x, y, image }) {
   const label = topLabel(image);
   const group = groupOf(label);
   if (group === 'human') return { x: x - 20, y: y - 20, w: 40, h: 20 };
   if (group === 'artificial') return { x: x - 19, y: y - 36, w: 36, h: 36 };
-  if (group === 'biological') {
-    const h = (towerHeight(label) * 16) / 165;
-    return { x: x - 8, y: y - h, w: 16, h };
-  }
-  return { x: x - 6, y: y - 6, w: 12, h: 12 };
+  const h = (towerHeight(label) * 16) / 165;
+  return { x: x - 8, y: y - h, w: 16, h };
 }
 
 //write a text: { text, x, y, size, colour }, y = baseline

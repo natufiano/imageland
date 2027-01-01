@@ -35,7 +35,6 @@ const SUFFIXES = {
   human: ['ton', 'bury', 'ham'],
   artificial: ['minster', 'kirk', 'stow'],
   biological: ['keep', 'watch', 'hold'],
-  none: ['moor', 'fell', 'end'],
 };
 const HUES = [
   ['ember', 'rust'],
@@ -53,7 +52,6 @@ const LANDS = {
   human: [' Realm', ' Shires', 'land'],
   artificial: [' Dominion', ' Reach', 'mark'],
   biological: [' Wilds', ' Isle', 'wold'],
-  none: [' Waste', ' Barrens', ' Expanse'],
 };
 
 //colour words that fit an image
@@ -77,8 +75,8 @@ export function mapNameOf(s, images) {
 
   const labels = images.map(topLabel);
   const prefix = mostCommon(images.map((image) => prefixOf(image.specs)));
-  const root = ROOTS[mostCommon(labels.filter(Boolean))] ?? [''];
-  const land = LANDS[mostCommon(labels.map(groupOf)) ?? 'none'];
+  const root = ROOTS[mostCommon(labels)] ?? [''];
+  const land = LANDS[mostCommon(labels.map(groupOf))];
 
   const name = s.random(prefix) + s.random(root) + s.random(land);
   return name[0].toUpperCase() + name.slice(1);
@@ -97,7 +95,7 @@ export function nameOf({ id, specs, detections }, used = new Set()) {
   const label = topLabel({ detections });
   const prefixes = prefixOf(specs);
   const roots = ROOTS[label] ?? [''];
-  const suffixes = SUFFIXES[groupOf(label) ?? 'none'];
+  const suffixes = SUFFIXES[groupOf(label)];
 
   const join = (prefix, root, suffix) => {
     const name = prefix + root + suffix;
