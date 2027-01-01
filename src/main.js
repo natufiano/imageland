@@ -13,6 +13,7 @@ import {
   drawTexture,
   drawTrees,
   drawPlains,
+  drawSea,
   landColour,
   TEXTURES,
 } from './biomes.js';
@@ -263,7 +264,7 @@ new p5((s) => {
       if (!crossesEdge(a, b, island)) roads.push([a, b]);
     }
 
-    //no trees or grass under the drawings and names, so they stay readable
+    //no trees, grass or waves under the drawings and names, so they stay readable
     const taken = layOutLabels();
     const isFree = (box) => {
       //4 = half the width of a road
@@ -279,6 +280,7 @@ new p5((s) => {
     //record everything (land + settlements) so it all ends up in the SVG
     map = s.buildShape(() => {
       s.background('#cfe3ea');
+      drawSea(s, island, isFree);
 
       //territories (the island is fully covered by them)
       s.colorMode(s.HSB, 360, 100, 100);

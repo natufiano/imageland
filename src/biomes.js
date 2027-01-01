@@ -26,6 +26,8 @@ const TRUNK = [80, 22];
 const GRASS = [70, 48];
 const TREES = { min: 9, max: 20, distance: 13 };
 const TUFTS = { min: 4, max: 9, distance: 15 };
+const SEA_LINES = '#8fb9c9';
+const WAVES = { min: 2.5, max: 4.5, distance: 30 };
 
 //colour of the land under a texture
 export function landColour(name, hue) {
@@ -43,16 +45,16 @@ function randomFrom(seed) {
   };
 }
 
-//random spots { x, y, h } over the cell, y = bottom and h = height of the
+//random spots { x, y, h } over the map, y = bottom and h = height of the
 //drawing. ratio = its width / height.
-//site = its settlement: the same one always gets the same spots, so they don't
-//move when another settlement is removed.
+//site = any point, such as the settlement: the same one always gets the same
+//spots, so they don't move when another settlement is removed.
+//fits(x, y) = is this point in the area to cover?
 //isFree(box) = false where nothing should be drawn
-function scatter(s, cell, site, isFree, { min, max, distance }, ratio) {
-  if (cell.length < 3) return [];
+function scatter(s, fits, site, isFree, { min, max, distance }, ratio) {
   const random = randomFrom(site.x * 1000 + site.y * 7919);
 
-  //scatter over the whole map, then keep the ones that fit in the cell
+  //scatter over the whole map, then keep the ones that fit in the area
   const spots = [];
   for (let i = 0; i < 6000; i++) {
     const x = random() * s.width;
@@ -72,17 +74,19 @@ function scatter(s, cell, site, isFree, { min, max, distance }, ratio) {
         [x + w / 2, y],
       ];
       return (
-        corners.every(([px, py]) => insidePolygon(px, py, cell)) &&
+        corners.every(([px, py]) => fits(px, py)) &&
         isFree({ x: x - w / 2, y: y - h, w, h })
       );
     })
     .sort((a, b) => a.y - b.y); //the ones in front are drawn last
 }
 
+const inside = (cell) => (x, y) => insidePolygon(x, y, cell);
+
 //forest: triangles with a line for the trunk
 export function drawTrees(s, cell, site, isFree) {
   s.push();
-  for (const { x, y, h } of scatter(s, cell, site, isFree, TREES, 0.6)) {
+  for (const { x, y, h } of scatter(s, inside(cell), site, isFree, TREES, 0.6)) {
     const w = h * 0.6;
     const base = y - h * 0.25; //where the leaves start
 
@@ -101,10 +105,39 @@ export function drawPlains(s, cell, site, isFree) {
   s.push();
   s.stroke(site.colour, ...GRASS);
   s.strokeWeight(0.8);
-  for (const { x, y, h } of scatter(s, cell, site, isFree, TUFTS, 1)) {
+  const tufts = scatter(s, inside(cell), site, isFree, TUFTS, 1);
+  for (const { x, y, h } of tufts) {
     s.line(x - h * 0.15, y, x - h * 0.5, y - h * 0.7);
     s.line(x, y, x, y - h);
     s.line(x + h * 0.15, y, x + h * 0.5, y - h * 0.7);
+  }
+  s.pop();
+}
+
+//sea: short wavy lines all around the island
+export function drawSea(s, island, isFree) {
+  const ratio = 6; //length of a wave / its height
+  const atSea = (x, y) =>
+    x > 0 &&
+    y > 0 &&
+    x < s.width &&
+    y < s.height &&
+    !insidePolygon(x, y, island);
+
+  s.push();
+  s.noFill();
+  s.stroke(SEA_LINES);
+  s.strokeWeight(1);
+  for (const { x, y, h } of scatter(s, atSea, island[0], isFree, WAVES, ratio)) {
+    const w = h * ratio;
+    const steps = 24;
+    s.beginShape();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      //two full waves from left to right
+      s.vertex(x - w / 2 + w * t, y - h / 2 - (Math.sin(t * Math.PI * 4) * h) / 2);
+    }
+    s.endShape();
   }
   s.pop();
 }
