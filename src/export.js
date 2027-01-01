@@ -1,3 +1,5 @@
+import { compassSVG } from './compass.js';
+
 //the map as SVG text, names included.
 //names are saved as outlines, so they look the same on computers
 //that don't have the font
@@ -13,7 +15,9 @@ function buildSVG(s, map, { font, title, settlements }) {
     .map((sets) => outline(s, font, sets.label));
 
   const labels = `<g id="labels">${lines.join('')}${names.join('')}${outline(s, font, title)}</g>`;
-  return s.getSVG(map).replace(/<\/svg>\s*$/, `${labels}</svg>`);
+  return s
+    .getSVG(map)
+    .replace(/<\/svg>\s*$/, `${compassSVG(s)}${labels}</svg>`);
 }
 
 export function exportSVG(s, map, parts) {

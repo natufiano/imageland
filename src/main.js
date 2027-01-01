@@ -8,6 +8,7 @@ import {
 } from './settlements.js';
 import { placeLabels, boxesOverlap, lineHitsBox } from './placement.js';
 import { exportSVG, exportPDF } from './export.js';
+import { loadCompass, compassBox, drawCompass } from './compass.js';
 import { drawRoad } from './roads.js';
 import {
   drawTexture,
@@ -63,6 +64,7 @@ new p5((s) => {
     s.createCanvas(842, 595); //A3 landscape ratio
 
     font = await s.loadFont('/Alegreya-Regular.ttf');
+    await loadCompass();
 
     //no map yet: it is created when the user picks the first images
     for (const button of document.querySelectorAll('[data-opens]')) {
@@ -232,6 +234,8 @@ new p5((s) => {
       const y = s.random(s.height);
       if (insidePolygon(x, y, island)) {
         const image = analysed[settlements.length]; //next image in the list
+        //keep the compass corner free
+        if (boxesOverlap(iconBox({ x, y, image }), compassBox(s))) continue;
         settlements.push({
           x,
           y,
@@ -265,7 +269,7 @@ new p5((s) => {
     }
 
     //no trees, grass or waves under the drawings and names, so they stay readable
-    const taken = layOutLabels();
+    const taken = [compassBox(s), ...layOutLabels()];
     const isFree = (box) => {
       //4 = half the width of a road
       const wide = { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 };
@@ -355,7 +359,7 @@ new p5((s) => {
     s.pop();
 
     const area = { x: 4, y: 4, w: s.width - 8, h: s.height - 8 };
-    const places = placeLabels(items, area, [titleBox]);
+    const places = placeLabels(items, area, [titleBox, compassBox(s)]);
     for (const [i, sets] of settlements.entries()) {
       const place = places[i];
       sets.label = place && {
@@ -377,6 +381,7 @@ new p5((s) => {
   s.draw = () => {
     if (!map) return;
     s.shape(map);
+    drawCompass(s);
     drawLabels(s, settlements, font); //settlement names
 
     if (highlighted) {

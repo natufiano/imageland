@@ -82,7 +82,7 @@ function* spots(icon, w, h) {
 }
 
 //items: [{ icon: box, w, h }], w and h = size of the name.
-//area: box the names have to stay inside. taken: boxes to keep free (the title).
+//area: box the names have to stay inside. taken: boxes to keep free (title, compass).
 //returns one { box, line } per item, in the same order. line is null when the
 //name is next to its icon. An item gets null if there is no room left for it
 export function placeLabels(items, area, taken = []) {
