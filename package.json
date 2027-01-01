@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "patch-package": "^8.0.1",
     "vite": "^8.4.5"
   },
   "dependencies": {
