@@ -8,7 +8,7 @@ let drawing; //{ width, height, paths }, filled in by loadCompass
 
 //call once, before anything else here
 export async function loadCompass() {
-  const response = await fetch('/compass.svg');
+  const response = await fetch(`${import.meta.env.BASE_URL}compass.svg`);
   if (!response.ok) throw new Error('compass.svg could not be loaded');
   const svg = new DOMParser().parseFromString(
     await response.text(),

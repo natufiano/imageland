@@ -63,7 +63,7 @@ new p5((s) => {
   s.setup = async () => {
     s.createCanvas(842, 595); //A3 landscape ratio
 
-    font = await s.loadFont('/Alegreya-Regular.ttf');
+    font = await s.loadFont(`${import.meta.env.BASE_URL}Alegreya-Regular.ttf`);
     await loadCompass();
 
     //no map yet: it is created when the user picks the first images
