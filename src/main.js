@@ -16,7 +16,7 @@ import {
   drawPlains,
   drawSea,
   landColour,
-  TEXTURES,
+  biomeOf,
 } from './biomes.js';
 import { nameOf, mapNameOf } from './labels.js';
 
@@ -242,7 +242,7 @@ new p5((s) => {
           image,
           colour: image.specs.hue,
           name: image.name,
-          texture: TEXTURES[settlements.length % TEXTURES.length],
+          texture: biomeOf(image.specs),
         });
       }
     }

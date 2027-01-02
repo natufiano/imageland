@@ -12,7 +12,17 @@ const TILES = {
     ],
   },
 };
-export const TEXTURES = ['plains', 'trees', 'hatch'];
+
+//brightness of an image, from 0 (black) to 100 (very bright)
+const DARK = 45; //darker than this: forest
+const BRIGHT = 65; //this or brighter: hatch. In between: plains
+
+//the biome of a settlement, from the average brightness of its image
+export function biomeOf({ brightness }) {
+  if (brightness < DARK) return 'trees';
+  if (brightness < BRIGHT) return 'plains';
+  return 'hatch';
+}
 
 //colours are [saturation, brightness], the hue is the settlement's.
 //sizes are in pixels. distance = drawings are never closer than this
