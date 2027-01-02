@@ -3,6 +3,9 @@
 
 Imageland turns your images into a fantasy map. Each image becomes a settlement on a algorithmically generated island, and what is in the photo decides how that place looks and what it is called.
 
+![Example map made with Imageland](public/map.png)
+
+
 **[Try it here](https://natufiano.github.io/imageland/)**
 
 Your photos are analysed in your browser and are never uploaded.
